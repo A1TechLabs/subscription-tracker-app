@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Subscription Tracker</title>
+<meta name="theme-color" content="#6d4aff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Subscriptions">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+/* PWA setup: manifest + icons injected as data URIs, so the whole app stays one file. */
+(function () {
+  var ICON_SVG =
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'>" +
+    "<rect width='512' height='512' rx='112' fill='#6d4aff'/>" +
+    "<path d='M256 118a138 138 0 1 1-97 41' fill='none' stroke='#ffffff' stroke-width='38' stroke-linecap='round'/>" +
+    "<polygon points='118,120 118,232 214,166' fill='#ffffff'/>" +
+    "<circle cx='256' cy='256' r='30' fill='#ffffff'/>" +
+    "</svg>";
+  var iconHref = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(ICON_SVG);
+
+  var manifest = {
+    name: "Subscription Tracker",
+    short_name: "Subscriptions",
+    description: "Track subscriptions, yearly total and upcoming renewals.",
+    start_url: ".",
+    scope: ".",
+    display: "standalone",
+    orientation: "portrait",
+    background_color: "#f7f6fb",
+    theme_color: "#6d4aff",
+    icons: [
+      { src: iconHref, sizes: "any", type: "image/svg+xml", purpose: "any" },
+      { src: iconHref, sizes: "any", type: "image/svg+xml", purpose: "maskable" }
+    ]
+  };
+  var mLink = document.createElement("link");
+  mLink.rel = "manifest";
+  mLink.href = "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(manifest));
+  document.head.appendChild(mLink);
+
+  var fLink = document.createElement("link");
+  fLink.rel = "icon";
+  fLink.href = iconHref;
+  document.head.appendChild(fLink);
+
+  var tLink = document.createElement("link");
+  tLink.rel = "apple-touch-icon";
+  tLink.href = iconHref;
+  document.head.appendChild(tLink);
+})();
+</script>
+<style>
+  :root {
+    --bg: #f7f6fb;
+    --card: #ffffff;
+    --text: #1f2430;
+    --muted: #6b7280;
+    --accent: #6d4aff;
+    --accent-soft: #ede9ff;
+    --danger: #e0245e;
+    --border: #e5e7eb;
+    --soon-bg: #fff4e5;
+    --soon-text: #b45309;
+    --today-bg: #fee2e2;
+    --today-text: #b91c1c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: calc(24px + env(safe-area-inset-top)) 16px calc(60px + env(safe-area-inset-bottom));
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 28px; }
+  header h1 { font-size: 26px; font-weight: 700; }
+  header p { color: var(--muted); margin-top: 4px; font-size: 14px; }
+
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+  @media (max-width: 520px) { .cards { grid-template-columns: 1fr; } }
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+  }
+  .stat .label { font-size: 13px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+  .stat .value { font-size: 28px; font-weight: 700; margin-top: 4px; }
+  .stat.accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .stat.accent .label { color: rgba(255,255,255,0.75); }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 24px;
+  }
+  .panel.editing { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .panel h2 { font-size: 17px; margin-bottom: 14px; }
+  form .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  form .field { flex: 1 1 130px; display: flex; flex-direction: column; gap: 5px; }
+  form .field.wide { flex: 2 1 220px; }
+  label { font-size: 13px; font-weight: 600; color: var(--muted); }
+  input, select {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 15px;
+    background: #fafafa;
+    color: var(--text);
+    width: 100%;
+  }
+  input:focus, select:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  input.invalid, select.invalid { border-color: var(--danger); background: #fff5f7; }
+  button {
+    cursor: pointer;
+    border: none;
+    border-radius: 9px;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 10px 18px;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #5b3ae0; }
+  .btn-ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  .btn-ghost:hover { background: var(--accent-soft); }
+  .btn-danger-ghost { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+  .form-actions { margin-top: 14px; display: flex; justify-content: flex-end; gap: 10px; }
+  #cancelEditBtn { display: none; }
+  .editing-mode #cancelEditBtn { display: inline-block; }
+  .backup-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+
+  .soon-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 12px; border-radius: 10px; margin-bottom: 8px;
+    background: var(--soon-bg); color: var(--soon-text);
+    font-size: 14px;
+  }
+  .soon-item.today { background: var(--today-bg); color: var(--today-text); }
+  .soon-item .who { font-weight: 700; }
+  .empty { color: var(--muted); font-size: 14px; font-style: italic; padding: 8px 0; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding: 8px 10px; border-bottom: 2px solid var(--border); }
+  td { padding: 12px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  td.name { font-weight: 600; }
+  td.num { text-align: right; white-space: nowrap; }
+  tr.row-editing { background: var(--accent-soft); }
+  .badge {
+    display: inline-block; padding: 3px 9px; border-radius: 999px;
+    font-size: 12px; font-weight: 700;
+  }
+  .badge.monthly { background: var(--accent-soft); color: var(--accent); }
+  .badge.yearly { background: #dcfce7; color: #15803d; }
+  .rowbtn {
+    background: none; border: none; color: var(--muted);
+    font-size: 16px; line-height: 1; padding: 4px 7px;
+  }
+  .rowbtn:hover { color: var(--accent); }
+  .rowbtn.del:hover { color: var(--danger); }
+  .footer-note { text-align: center; color: var(--muted); font-size: 12px; margin-top: 10px; }
+  .storage-warning {
+    display: none;
+    background: var(--soon-bg); color: var(--soon-text);
+    border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px;
+  }
+  .debug-info { font-size: 11px; color: var(--muted); text-align: center; margin-top: 6px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    background: var(--text); color: #fff; padding: 10px 18px; border-radius: 999px;
+    font-size: 14px; opacity: 0; pointer-events: none; transition: opacity 0.25s;
+    z-index: 10;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Subscription Tracker</h1>
+    <p>Your subscriptions, yearly cost, and what's due soon.</p>
+  </header>
+
+  <div class="storage-warning" id="storageWarning">
+    ⚠️ Permanent saving isn't available in this view, so entries live only until the page is closed. Open the app from its own URL (or installed icon) and your data will persist.
+  </div>
+
+  <div class="cards">
+    <div class="stat accent">
+      <div class="label">Yearly total</div>
+      <div class="value" id="yearlyTotal">—</div>
+    </div>
+    <div class="stat">
+      <div class="label">Renewing in next 7 days</div>
+      <div class="value" id="soonCount">0</div>
+    </div>
+  </div>
+
+  <div class="panel" id="soonPanel">
+    <h2>Due in the next 7 days</h2>
+    <div id="soonList"></div>
+  </div>
+
+  <div class="panel" id="formPanel">
+    <h2 id="formTitle">Add a subscription</h2>
+    <form id="subForm" novalidate>
+      <div class="row">
+        <div class="field wide">
+          <label for="name">Name</label>
+          <input id="name" type="text" placeholder="e.g. Netflix" maxlength="60">
+        </div>
+        <div class="field">
+          <label for="price">Price</label>
+          <input id="price" type="number" step="0.01" min="0.01" placeholder="9.99" inputmode="decimal">
+        </div>
+        <div class="field">
+          <label for="cycle">Billing cycle</label>
+          <select id="cycle">
+            <option value="monthly" selected>Monthly</option>
+            <option value="yearly">Yearly</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="date">Renewal date</label>
+          <input id="date" type="date">
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn-ghost" id="cancelEditBtn">Cancel</button>
+        <button type="button" class="btn-primary" id="addBtn">Add subscription</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="panel">
+    <h2>All subscriptions</h2>
+    <div id="tableWrap"></div>
+    <div class="backup-row">
+      <button type="button" class="btn-ghost" id="exportBtn">Export backup</button>
+      <button type="button" class="btn-ghost" id="importBtn">Import backup</button>
+      <button type="button" class="btn-danger-ghost" id="clearBtn">Clear all</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
+    <p class="footer-note">Data is saved locally on this device. Use “Export backup” before switching devices or clearing browser data.</p>
+    <p class="debug-info" id="debugInfo"></p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  var STORAGE_KEY = 'subscription-tracker-v1';
+
+  /* Safe storage: falls back to in-memory if localStorage is blocked
+     (some sandboxed previews and privacy modes throw on access). */
+  var memoryStore = {};
+  var persistent = false;
+  var store;
+  try {
+    localStorage.setItem('__sub_tracker_test__', '1');
+    localStorage.removeItem('__sub_tracker_test__');
+    persistent = true;
+    store = localStorage;
+  } catch (e) {
+    store = {
+      getItem: function (k) { return Object.prototype.hasOwnProperty.call(memoryStore, k) ? memoryStore[k] : null; },
+      setItem: function (k, v) { memoryStore[k] = String(v); },
+      removeItem: function (k) { delete memoryStore[k]; }
+    };
+  }
+
+  var subs = [];
+  try {
+    var raw = JSON.parse(store.getItem(STORAGE_KEY) || '[]');
+    if (Array.isArray(raw)) subs = raw;
+  } catch (e) { subs = []; }
+
+  if (!persistent) {
+    document.getElementById('storageWarning').style.display = 'block';
+  }
+
+  /* Tiny debug line so we can see what the environment allows. */
+  var debugBits = [];
+  debugBits.push(persistent ? 'storage: persistent' : 'storage: session-only');
+  document.getElementById('debugInfo').textContent = debugBits.join(' · ');
+
+  var fmt = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' });
+
+  function save() {
+    try {
+      store.setItem(STORAGE_KEY, JSON.stringify(subs));
+    } catch (e) { /* storage full or blocked; list still works in memory */ }
+  }
+
+  function toast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(function () { t.classList.remove('show'); }, 2500);
+  }
+
+  function startOfDay(d) {
+    var x = new Date(d); x.setHours(0, 0, 0, 0); return x;
+  }
+
+  function parseDate(str) {
+    var p = str.split('-');
+    return new Date(+p[0], +p[1] - 1, +p[2]);
+  }
+
+  // Roll a stored renewal date forward to its next occurrence on or after today.
+  function nextOccurrence(dateStr, cycle) {
+    var d = parseDate(dateStr);
+    var today = startOfDay(new Date());
+    if (cycle === 'yearly') {
+      while (d < today) d.setFullYear(d.getFullYear() + 1);
+    } else {
+      while (d < today) d.setMonth(d.getMonth() + 1);
+    }
+    return d;
+  }
+
+  function daysUntil(dateStr, cycle) {
+    var next = nextOccurrence(dateStr, cycle);
+    return Math.round((next - startOfDay(new Date())) / 86400000);
+  }
+
+  function fmtDate(d) {
+    return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  function yearlyCost(sub) {
+    return sub.cycle === 'yearly' ? sub.price : sub.price * 12;
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + '-' +
+      String(d.getMonth() + 1).padStart(2, '0') + '-' +
+      String(d.getDate()).padStart(2, '0');
+  }
+
+  /* ---------- Edit mode ---------- */
+  var editingIndex = -1;
+  var formPanel = document.getElementById('formPanel');
+  var addBtn = document.getElementById('addBtn');
+  var cancelBtn = document.getElementById('cancelEditBtn');
+  var formTitle = document.getElementById('formTitle');
+
+  function setEditMode(on, index) {
+    editingIndex = on ? index : -1;
+    formPanel.classList.toggle('editing', on);
+    document.body.classList.toggle('editing-mode', on);
+    formTitle.textContent = on ? 'Edit subscription' : 'Add a subscription';
+    addBtn.textContent = on ? 'Save changes' : 'Add subscription';
+    if (!on) {
+      document.getElementById('name').value = '';
+      document.getElementById('price').value = '';
+      document.getElementById('cycle').value = 'monthly';
+      document.getElementById('date').value = todayISO();
+      clearInvalid();
+    }
+    render(); // re-render so the row being edited is highlighted
+  }
+
+  function startEdit(index) {
+    var s = subs[index];
+    if (!s) return;
+    document.getElementById('name').value = s.name;
+    document.getElementById('price').value = s.price;
+    document.getElementById('cycle').value = s.cycle;
+    document.getElementById('date').value = s.date;
+    setEditMode(true, index);
+    document.getElementById('name').focus();
+    formPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /* ---------- Validation + add/save ---------- */
+  function clearInvalid() {
+    ['name', 'price', 'date'].forEach(function (id) {
+      document.getElementById(id).classList.remove('invalid');
+    });
+  }
+
+  function submitForm() {
+    clearInvalid();
+    var nameEl = document.getElementById('name');
+    var priceEl = document.getElementById('price');
+    var dateEl = document.getElementById('date');
+    var cycleEl = document.getElementById('cycle');
+
+    var name = nameEl.value.trim();
+    var price = parseFloat(priceEl.value);
+    var dateVal = dateEl.value;
+
+    var problems = [];
+    if (!name) { problems.push('name'); nameEl.classList.add('invalid'); }
+    if (!(price > 0)) { problems.push('price'); priceEl.classList.add('invalid'); }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateVal || '')) { problems.push('renewal date'); dateEl.classList.add('invalid'); }
+
+    if (problems.length) {
+      toast('Please fill in: ' + problems.join(', '));
+      return;
+    }
+
+    try {
+      var entry = { name: name, price: price, cycle: cycleEl.value, date: dateVal };
+      if (editingIndex >= 0 && subs[editingIndex]) {
+        subs[editingIndex] = entry;
+        toast('Saved changes to "' + name + '"');
+        setEditMode(false);
+      } else {
+        subs.push(entry);
+        save();
+        render();
+        toast('Added "' + name + '"');
+        nameEl.value = '';
+        priceEl.value = '';
+        dateEl.value = todayISO();
+      }
+      nameEl.focus();
+    } catch (err) {
+      toast('Error: ' + err.message);
+    }
+  }
+
+  function render() {
+    var yearly = subs.reduce(function (s, x) { return s + yearlyCost(x); }, 0);
+    document.getElementById('yearlyTotal').textContent =
+      subs.length ? fmt.format(yearly) : '—';
+
+    var soon = subs.map(function (s, i) { return { s: s, i: i, days: daysUntil(s.date, s.cycle), next: nextOccurrence(s.date, s.cycle) }; })
+                   .filter(function (x) { return x.days <= 7; })
+                   .sort(function (a, b) { return a.days - b.days; });
+
+    document.getElementById('soonCount').textContent = String(soon.length);
+
+    var soonEl = document.getElementById('soonList');
+    if (subs.length === 0) {
+      soonEl.innerHTML = '<div class="empty">No subscriptions yet. Add your first one below.</div>';
+    } else if (soon.length === 0) {
+      soonEl.innerHTML = '<div class="empty">Nothing renews in the next 7 days.</div>';
+    } else {
+      soonEl.innerHTML = '';
+      soon.forEach(function (x) {
+        var div = document.createElement('div');
+        div.className = 'soon-item' + (x.days === 0 ? ' today' : '');
+        var when = x.days === 0 ? 'renews today' : x.days === 1 ? 'renews tomorrow' : 'in ' + x.days + ' days';
+        div.innerHTML = '<span><span class="who"></span> — ' + when +
+          ' (' + fmtDate(x.next) + ')</span><span>' + fmt.format(x.s.price) + '</span>';
+        div.querySelector('.who').textContent = x.s.name;
+        soonEl.appendChild(div);
+      });
+    }
+
+    var tableEl = document.getElementById('tableWrap');
+    if (subs.length === 0) {
+      tableEl.innerHTML = '<div class="empty">Your list is empty.</div>';
+      return;
+    }
+    var rows = subs.map(function (s, i) {
+      return '<tr class="' + (i === editingIndex ? 'row-editing' : '') + '">' +
+        '<td class="name">' + escapeHtml(s.name) + '</td>' +
+        '<td class="num">' + fmt.format(s.price) + '</td>' +
+        '<td><span class="badge ' + s.cycle + '">' + s.cycle + '</span></td>' +
+        '<td>' + fmtDate(nextOccurrence(s.date, s.cycle)) + '</td>' +
+        '<td class="num">' + fmt.format(yearlyCost(s)) + '/yr</td>' +
+        '<td class="num">' +
+          '<button class="rowbtn edit" data-i="' + i + '" title="Edit">✎</button>' +
+          '<button class="rowbtn del" data-i="' + i + '" title="Remove">&times;</button>' +
+        '</td>' +
+        '</tr>';
+    }).join('');
+    tableEl.innerHTML = '<table><thead><tr><th>Name</th><th class="num">Price</th><th>Cycle</th><th>Next renewal</th><th class="num">Yearly</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>';
+
+    tableEl.querySelectorAll('.rowbtn.edit').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        startEdit(Number(btn.getAttribute('data-i')));
+      });
+    });
+    tableEl.querySelectorAll('.rowbtn.del').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var idx = Number(btn.getAttribute('data-i'));
+        subs.splice(idx, 1);
+        if (idx === editingIndex) setEditMode(false);
+        else save();
+        render();
+        toast('Removed');
+      });
+    });
+  }
+
+  /* Adding/editing works without form submission: button click + Enter key,
+     so sandboxed previews that block form submits still work. */
+  addBtn.addEventListener('click', submitForm);
+  cancelBtn.addEventListener('click', function () {
+    setEditMode(false);
+    toast('Edit cancelled');
+  });
+
+  var form = document.getElementById('subForm');
+  form.addEventListener('submit', function (e) { e.preventDefault(); submitForm(); });
+  form.querySelectorAll('input, select').forEach(function (el) {
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); submitForm(); }
+    });
+    el.addEventListener('input', function () { el.classList.remove('invalid'); });
+  });
+
+  /* Prefill the renewal date with today as a convenience. */
+  document.getElementById('date').value = todayISO();
+
+  document.getElementById('exportBtn').addEventListener('click', function () {
+    var blob = new Blob([JSON.stringify({ app: 'subscription-tracker', version: 1, subscriptions: subs }, null, 2)],
+      { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'subscriptions-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    toast('Backup file downloaded');
+  });
+
+  document.getElementById('importBtn').addEventListener('click', function () {
+    document.getElementById('importFile').click();
+  });
+
+  document.getElementById('importFile').addEventListener('change', function (e) {
+    var file = e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var data = JSON.parse(reader.result);
+        var list = Array.isArray(data) ? data : data.subscriptions;
+        if (!Array.isArray(list)) throw new Error('bad format');
+        var clean = list.filter(function (x) {
+          return x && typeof x.name === 'string' && isFinite(x.price) &&
+                 (x.cycle === 'monthly' || x.cycle === 'yearly') && /^\d{4}-\d{2}-\d{2}$/.test(x.date);
+        });
+        if (!clean.length) throw new Error('no valid entries');
+        subs = clean;
+        setEditMode(false);
+        save(); render();
+        toast('Imported ' + clean.length + ' subscription' + (clean.length === 1 ? '' : 's'));
+      } catch (err) {
+        toast('Could not read that backup file');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', function () {
+    if (!subs.length) { toast('Nothing to clear'); return; }
+    var really = true;
+    try { really = window.confirm('Delete all ' + subs.length + ' subscriptions? This cannot be undone.'); }
+    catch (e) { really = true; }
+    if (really) {
+      subs = [];
+      setEditMode(false);
+      save(); render();
+      toast('All subscriptions removed');
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
