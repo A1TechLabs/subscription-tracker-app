@@ -1,0 +1,1571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Ada's Subscription Tracker</title>
+<meta name="theme-color" content="#6d4aff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ada's Subs">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+/* PWA setup: manifest + icons injected as data URIs, so the whole app stays one file. */
+(function () {
+  var ICON_SVG =
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'>" +
+    "<rect width='512' height='512' rx='112' fill='#6d4aff'/>" +
+    "<path d='M256 118a138 138 0 1 1-97 41' fill='none' stroke='#ffffff' stroke-width='38' stroke-linecap='round'/>" +
+    "<polygon points='118,120 118,232 214,166' fill='#ffffff'/>" +
+    "<circle cx='256' cy='256' r='30' fill='#ffffff'/>" +
+    "</svg>";
+  var iconHref = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(ICON_SVG);
+
+  var manifest = {
+    name: "Ada's Subscription Tracker",
+    short_name: "Ada's Subs",
+    description: "Track subscriptions, yearly total and upcoming renewals.",
+    start_url: ".",
+    scope: ".",
+    display: "standalone",
+    orientation: "portrait",
+    background_color: "#f7f6fb",
+    theme_color: "#6d4aff",
+    icons: [
+      { src: iconHref, sizes: "any", type: "image/svg+xml", purpose: "any" },
+      { src: iconHref, sizes: "any", type: "image/svg+xml", purpose: "maskable" }
+    ]
+  };
+  var mLink = document.createElement("link");
+  mLink.rel = "manifest";
+  mLink.href = "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(manifest));
+  document.head.appendChild(mLink);
+
+  var fLink = document.createElement("link");
+  fLink.rel = "icon";
+  fLink.href = iconHref;
+  document.head.appendChild(fLink);
+
+  var tLink = document.createElement("link");
+  tLink.rel = "apple-touch-icon";
+  tLink.href = iconHref;
+  document.head.appendChild(tLink);
+})();
+</script>
+<style>
+  body.theme-purple {
+    --bg: #f7f6fb; --card: #ffffff; --text: #1f2430; --muted: #6b7280;
+    --accent: #6d4aff; --accent-hover: #5b3ae0; --accent-contrast: #ffffff; --accent-soft: #ede9ff;
+    --danger: #e0245e; --border: #e5e7eb; --input-bg: #fafafa;
+    --soon-grad1: #fffaf2; --soon-grad2: #ffffff;
+    --soon-bg: #fff4e5; --soon-text: #b45309; --soon-border: #fbd38d; --soon-name: #1f2430;
+    --today-bg: #fee2e2; --today-text: #b91c1c;
+    --badge-alt-bg: #dcfce7; --badge-alt-text: #15803d; --chip-bg: #ffffff;
+    --shadow: 0 2px 10px rgba(180,83,9,0.06);
+    --hero1: #6d4aff; --hero2: #a78bfa; --hero-shadow: rgba(109,74,255,0.28);
+    --track: #ececf3;
+    --bar2: #a78bfa; --bar3: #f59e0b; --bar4: #10b981; --bar5: #38bdf8; --bar6: #fb7185;
+    --avatar1-bg: #ede9ff; --avatar1-fg: #5b3ae0;
+    --avatar2-bg: #dcfce7; --avatar2-fg: #15803d;
+    --avatar3-bg: #ffedd5; --avatar3-fg: #c2410c;
+    --avatar4-bg: #e0f2fe; --avatar4-fg: #0369a1;
+    --avatar5-bg: #fce7f3; --avatar5-fg: #be185d;
+    --avatar6-bg: #fef9c3; --avatar6-fg: #a16207;
+    --avatar7-bg: #f3e8ff; --avatar7-fg: #7c3aed;
+    --avatar8-bg: #ccfbf1; --avatar8-fg: #0f766e;
+  }
+  body.theme-dark {
+    --bg: #12141d; --card: #1c1f2e; --text: #e8e9f2; --muted: #9aa1b5;
+    --accent: #8f78ff; --accent-hover: #a18fff; --accent-contrast: #16142e; --accent-soft: #2c2a4a;
+    --danger: #fb7185; --border: #2e3350; --input-bg: #171a26;
+    --soon-grad1: #241c0d; --soon-grad2: #1c1f2e;
+    --soon-bg: #3a2b12; --soon-text: #fbbf24; --soon-border: #6b5218; --soon-name: #e8e9f2;
+    --today-bg: #46151d; --today-text: #fb7185;
+    --badge-alt-bg: #143524; --badge-alt-text: #4ade80; --chip-bg: #171a26;
+    --shadow: 0 2px 10px rgba(0,0,0,0.35);
+    --hero1: #4c37c9; --hero2: #7c5cff; --hero-shadow: rgba(0,0,0,0.4);
+    --track: #262b40;
+    --bar2: #b7a6ff; --bar3: #fbbf24; --bar4: #34d399; --bar5: #7dd3fc; --bar6: #fb7185;
+    --avatar1-bg: #2c2a4a; --avatar1-fg: #b7a6ff;
+    --avatar2-bg: #143524; --avatar2-fg: #4ade80;
+    --avatar3-bg: #3a2b12; --avatar3-fg: #fbbf24;
+    --avatar4-bg: #0c2a44; --avatar4-fg: #7dd3fc;
+    --avatar5-bg: #40182b; --avatar5-fg: #fb7185;
+    --avatar6-bg: #333012; --avatar6-fg: #fde047;
+    --avatar7-bg: #2a1740; --avatar7-fg: #d8b4fe;
+    --avatar8-bg: #0f3d38; --avatar8-fg: #2dd4bf;
+  }
+  body.theme-teal {
+    --bg: #f2f8f6; --card: #ffffff; --text: #14322b; --muted: #5d7a72;
+    --accent: #0d9488; --accent-hover: #0b7f74; --accent-contrast: #ffffff; --accent-soft: #d2f1ea;
+    --danger: #e11d48; --border: #d4e5df; --input-bg: #f7fbfa;
+    --soon-grad1: #fef6e7; --soon-grad2: #ffffff;
+    --soon-bg: #fef6e7; --soon-text: #b45309; --soon-border: #ecc978; --soon-name: #14322b;
+    --today-bg: #ffe4e6; --today-text: #be123c;
+    --badge-alt-bg: #d2f1ea; --badge-alt-text: #0b7f74; --chip-bg: #ffffff;
+    --shadow: 0 2px 10px rgba(13,148,136,0.08);
+    --hero1: #0d9488; --hero2: #2dd4bf; --hero-shadow: rgba(13,148,136,0.25);
+    --track: #e2efeb;
+    --bar2: #2dd4bf; --bar3: #f59e0b; --bar4: #38bdf8; --bar5: #fb7185; --bar6: #a3e635;
+    --avatar1-bg: #ccfbf1; --avatar1-fg: #0f766e;
+    --avatar2-bg: #dbeafe; --avatar2-fg: #1d4ed8;
+    --avatar3-bg: #ffedd5; --avatar3-fg: #c2410c;
+    --avatar4-bg: #fce7f3; --avatar4-fg: #be185d;
+    --avatar5-bg: #ede9ff; --avatar5-fg: #6d28d9;
+    --avatar6-bg: #fef9c3; --avatar6-fg: #a16207;
+    --avatar7-bg: #dcfce7; --avatar7-fg: #15803d;
+    --avatar8-bg: #e0f2fe; --avatar8-fg: #0369a1;
+  }
+  body.theme-plum {
+    --bg: #f6f4f1; --card: #ffffff; --text: #2d2a33; --muted: #77707e;
+    --accent: #b0567a; --accent-hover: #964563; --accent-contrast: #ffffff; --accent-soft: #f6e3eb;
+    --danger: #ab2e46; --border: #e4dfd8; --input-bg: #faf8f5;
+    --soon-grad1: #fdf0dd; --soon-grad2: #ffffff;
+    --soon-bg: #fdf0dd; --soon-text: #9a5b13; --soon-border: #e3bf87; --soon-name: #2d2a33;
+    --today-bg: #fbe3e6; --today-text: #ab2e46;
+    --badge-alt-bg: #efe4f6; --badge-alt-text: #7c4da0; --chip-bg: #ffffff;
+    --shadow: 0 2px 10px rgba(176,86,122,0.10);
+    --hero1: #b0567a; --hero2: #d98ca9; --hero-shadow: rgba(176,86,122,0.25);
+    --track: #ece7e1;
+    --bar2: #d98ca9; --bar3: #e8a33d; --bar4: #7c4da0; --bar5: #5f9ea0; --bar6: #c2703e;
+    --avatar1-bg: #f6e3eb; --avatar1-fg: #964563;
+    --avatar2-bg: #efe4f6; --avatar2-fg: #7c4da0;
+    --avatar3-bg: #fdf0dd; --avatar3-fg: #9a5b13;
+    --avatar4-bg: #e3ecf7; --avatar4-fg: #3b6ea5;
+    --avatar5-bg: #e6f2ea; --avatar5-fg: #3f7d54;
+    --avatar6-bg: #fbe3e6; --avatar6-fg: #ab2e46;
+    --avatar7-bg: #fdf6d8; --avatar7-fg: #8a6d1a;
+    --avatar8-bg: #e9e4f7; --avatar8-fg: #5b4ba6;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: calc(24px + env(safe-area-inset-top)) 16px calc(60px + env(safe-area-inset-bottom));
+    transition: background 0.25s, color 0.25s;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+
+  .hero {
+    background: linear-gradient(135deg, var(--hero1) 0%, var(--hero2) 100%);
+    border-radius: 20px;
+    padding: 26px 24px 22px;
+    margin-bottom: 24px;
+    color: #ffffff;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 8px 24px var(--hero-shadow);
+  }
+  .hero::after {
+    content: ''; position: absolute; right: -30px; top: -40px;
+    width: 160px; height: 160px; background: rgba(255,255,255,0.12); border-radius: 50%;
+  }
+  .hero::before {
+    content: ''; position: absolute; right: 40px; bottom: -50px;
+    width: 110px; height: 110px; background: rgba(255,255,255,0.08); border-radius: 50%;
+  }
+  .hero h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.01em; }
+  .hero p { opacity: 0.85; margin-top: 3px; font-size: 14px; }
+  .hero .hero-numbers { display: flex; gap: 28px; margin-top: 18px; position: relative; z-index: 1; }
+  .hero .hnum .lab { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.8; }
+  .hero .hnum .val { font-size: 30px; font-weight: 800; margin-top: 2px; }
+  .hero .hnum .val small { font-size: 14px; font-weight: 600; opacity: 0.8; margin-left: 2px; }
+  .hero .sub-line { font-size: 13px; font-weight: 600; opacity: 0.9; margin-top: 2px; min-height: 16px; }
+  .gear-btn {
+    position: absolute; top: 18px; right: 18px; z-index: 2;
+    background: rgba(255,255,255,0.18); color: #fff;
+    border: none; border-radius: 999px; padding: 9px 14px;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .gear-btn:hover { background: rgba(255,255,255,0.30); }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 24px;
+    transition: background 0.25s, border-color 0.25s;
+  }
+  .panel.editing { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .panel h2 { font-size: 17px; margin-bottom: 14px; }
+
+  .soon-panel {
+    background: linear-gradient(180deg, var(--soon-grad1) 0%, var(--soon-grad2) 55%);
+    border: 2px solid var(--soon-border);
+    box-shadow: var(--shadow);
+  }
+  .panel-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 14px; gap: 10px; flex-wrap: wrap;
+  }
+  .panel-head h2 { margin-bottom: 0; }
+  .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .win-control { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .win-control select { width: auto; padding: 6px 10px; font-size: 14px; border-radius: 8px; }
+
+  .view-tabs { display: inline-flex; border: 1px solid var(--border); border-radius: 9px; overflow: hidden; }
+  .view-tabs button {
+    border: none; background: var(--chip-bg); color: var(--muted);
+    font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 0;
+  }
+  .view-tabs button + button { border-left: 1px solid var(--border); }
+  .view-tabs button.active { background: var(--accent); color: var(--accent-contrast); }
+
+  form .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  form .field { flex: 1 1 130px; display: flex; flex-direction: column; gap: 5px; }
+  form .field.wide { flex: 2 1 220px; }
+  label { font-size: 13px; font-weight: 600; color: var(--muted); }
+  input, select {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 15px;
+    background: var(--input-bg);
+    color: var(--text);
+    width: 100%;
+  }
+  input:focus, select:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  input.invalid, select.invalid { border-color: var(--danger); background: var(--today-bg); }
+  button { cursor: pointer; border: none; border-radius: 9px; font-size: 15px; font-weight: 600; padding: 10px 18px; }
+  .btn-primary { background: var(--accent); color: var(--accent-contrast); }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  .btn-ghost:hover { background: var(--accent-soft); }
+  .btn-danger-ghost { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+  .form-actions { margin-top: 14px; display: flex; justify-content: flex-end; gap: 10px; }
+  #cancelEditBtn { display: none; }
+  .editing-mode #cancelEditBtn { display: inline-block; }
+  .backup-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .settings-row { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
+  .settings-section { margin-bottom: 22px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
+  .settings-section:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .settings-section h3 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 12px; }
+
+  .avatar {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; min-width: 30px;
+    border-radius: 50%; font-size: 12px; font-weight: 800; letter-spacing: 0.02em;
+    user-select: none;
+  }
+
+  .soon-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 12px; border-radius: 10px; margin-bottom: 8px;
+    background: var(--soon-bg); color: var(--soon-text);
+    font-size: 14px; gap: 8px;
+  }
+  .soon-item.today { background: var(--today-bg); color: var(--today-text); }
+  .soon-item .left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .soon-item .who { font-weight: 700; color: var(--soon-name); white-space: nowrap; }
+  .soon-item.today .who { color: var(--today-text); }
+  .soon-link {
+    color: inherit; text-decoration: underline; text-underline-offset: 2px;
+    font-size: 12px; opacity: 0.85; margin-left: 6px; white-space: nowrap; cursor: pointer;
+  }
+  .empty { color: var(--muted); font-size: 14px; font-style: italic; padding: 8px 0; }
+
+  .strip { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px; }
+  .strip-day {
+    flex: 0 0 auto; min-width: 76px; text-align: center;
+    border: 1px solid var(--border); border-radius: 12px; padding: 10px 8px;
+    background: var(--input-bg);
+  }
+  .strip-day.has-due { border-color: var(--soon-border); background: var(--soon-bg); }
+  .strip-day.is-today { border-color: var(--danger); background: var(--today-bg); }
+  .strip-day .dow { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .strip-day .dom { font-size: 20px; font-weight: 700; }
+  .strip-day .month { font-size: 11px; color: var(--muted); }
+  .strip-day .duenames { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+  .strip-day .duename {
+    font-size: 11px; font-weight: 600; color: var(--soon-text);
+    background: rgba(255,255,255,0.75); border-radius: 6px; padding: 2px 4px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 68px;
+  }
+  .strip-day.is-today .duename { color: var(--today-text); }
+  .strip-note { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .cardgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .due-card { border: 1px solid var(--soon-border); border-radius: 12px; padding: 12px; background: var(--card); color: var(--soon-text); }
+  .due-card.today { border-color: var(--danger); background: var(--today-bg); }
+  .due-card .big { font-size: 22px; font-weight: 800; color: var(--soon-text); }
+  .due-card.today .big { color: var(--today-text); }
+  .due-card .small { font-size: 12px; color: var(--muted); }
+  .due-card .crow { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .due-card .cname { font-weight: 700; color: var(--soon-name); }
+  .due-card.today .cname { color: var(--today-text); }
+  .due-card .cprice { font-size: 13px; color: var(--soon-text); font-weight: 600; margin-top: 2px; }
+  .due-card.today .cprice { color: var(--today-text); }
+  .due-card .soon-link { display: inline-block; margin-top: 6px; margin-left: 0; }
+
+  .chart-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; flex-wrap: wrap; gap: 6px; }
+  .chart-head .total { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  .bars { display: flex; gap: 10px; align-items: stretch; }
+  .bar-col { flex: 1 1 0; min-width: 0; text-align: center; display: flex; flex-direction: column; gap: 5px; }
+  .bar-amt { font-size: 11px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track {
+    height: 110px; border-radius: 9px; background: var(--track);
+    display: flex; align-items: flex-end; justify-content: center; overflow: hidden;
+  }
+  .bar-fill { width: 100%; border-radius: 9px 9px 0 0; min-height: 4px; transition: height 0.4s ease; }
+  .bar-lab { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+  .bar-lab.cur { color: var(--text); font-weight: 800; }
+  .chart-note { font-size: 12px; color: var(--muted); margin-top: 10px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); padding: 8px 10px; border-bottom: 2px solid var(--border); }
+  td { padding: 12px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  td.name { font-weight: 600; }
+  td.num { text-align: right; white-space: nowrap; }
+  td .subname { display: flex; align-items: center; gap: 8px; }
+  .ext-link {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px; border-radius: 7px;
+    background: var(--accent-soft); color: var(--accent);
+    font-size: 13px; line-height: 1; cursor: pointer; user-select: none;
+  }
+  .ext-link:hover { background: var(--accent); color: var(--accent-contrast); }
+  tr.row-editing { background: var(--accent-soft); }
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .badge.monthly { background: var(--accent-soft); color: var(--accent); }
+  .badge.yearly { background: var(--badge-alt-bg); color: var(--badge-alt-text); }
+  .rowbtn { background: none; border: none; color: var(--muted); font-size: 16px; line-height: 1; padding: 4px 7px; }
+  .rowbtn:hover { color: var(--accent); }
+  .rowbtn.del:hover { color: var(--danger); }
+  .footer-note { text-align: center; color: var(--muted); font-size: 12px; margin-top: 10px; }
+  .storage-warning {
+    display: none;
+    background: var(--soon-bg); color: var(--soon-text);
+    border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px;
+  }
+  .debug-info { font-size: 11px; color: var(--muted); text-align: center; margin-top: 6px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 999px;
+    font-size: 14px; opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 200;
+  }
+  .toast.show { opacity: 1; }
+
+  .swatch-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .swatch {
+    display: inline-flex; align-items: center; gap: 7px;
+    border: 1px solid var(--border); background: var(--chip-bg);
+    border-radius: 10px; padding: 8px 12px;
+    font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer;
+  }
+  .swatch:hover { border-color: var(--accent); }
+  .swatch.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .swatch .dot { width: 16px; height: 16px; border-radius: 50%; }
+
+  .back-row { display: flex; justify-content: flex-start; margin-bottom: 18px; }
+
+  /* ---------- Passcode lock screen ---------- */
+  .lock-overlay {
+    position: fixed; inset: 0; z-index: 100;
+    background: var(--bg);
+    display: none; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .lock-overlay.show { display: flex; }
+  .lock-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 30px 26px;
+    max-width: 340px; width: 100%; text-align: center;
+    box-shadow: var(--shadow);
+  }
+  .lock-badge {
+    width: 58px; height: 58px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--hero1), var(--hero2));
+    color: #fff; font-size: 26px; line-height: 58px; margin: 0 auto 14px;
+  }
+  .lock-card h2 { font-size: 19px; margin-bottom: 4px; }
+  .lock-card .hint { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+  .lock-card input { text-align: center; letter-spacing: 0.25em; font-size: 18px; }
+  .lock-card .btn-primary { width: 100%; margin-top: 12px; }
+  .lock-msg { font-size: 13px; color: var(--danger); min-height: 18px; margin-top: 10px; font-weight: 600; }
+</style>
+</head>
+<body class="theme-purple">
+
+<!-- Passcode lock screen (shown before anything else when a passcode is set) -->
+<div class="lock-overlay" id="lockOverlay">
+  <div class="lock-card">
+    <div class="lock-badge">🔒</div>
+    <h2>Ada's Subscription Tracker</h2>
+    <p class="hint">Enter your passcode to continue.</p>
+    <input type="password" id="lockPass" inputmode="text" autocomplete="current-password" maxlength="64">
+    <button type="button" class="btn-primary" id="unlockBtn">Unlock</button>
+    <p class="lock-msg" id="lockMsg"></p>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="hero">
+    <button type="button" class="gear-btn" id="openSettingsBtn" title="Open settings">⚙ Settings</button>
+    <h1>Ada's Subscription Tracker</h1>
+    <p>Your subscriptions, yearly cost, and what's due soon.</p>
+    <div class="hero-numbers">
+      <div class="hnum">
+        <div class="lab">Yearly total</div>
+        <div class="val" id="yearlyTotal">—</div>
+      </div>
+      <div class="hnum">
+        <div class="lab" id="soonStatLabel">Renewing in next 7 days</div>
+        <div class="val"><span id="soonCount">0</span><small>subs</small></div>
+        <div class="sub-line" id="soonCost"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="storage-warning" id="storageWarning">
+    ⚠️ Permanent saving isn't available in this view, so entries live only until the page is closed. Open the app from its own URL (or installed icon) and your data will persist.
+  </div>
+
+  <!-- ============ VIEW: TRACKER ============ -->
+  <div class="view active" id="viewTracker">
+
+    <div class="panel soon-panel" id="soonPanel">
+      <div class="panel-head">
+        <h2 id="soonHeading">⚡ Coming up: next 7 days</h2>
+        <div class="controls">
+          <div class="view-tabs" role="tablist" aria-label="Renewal view style">
+            <button type="button" data-view="list" class="active" title="Row list">List</button>
+            <button type="button" data-view="strip" title="Day-by-day strip">Days</button>
+            <button type="button" data-view="cards" title="Big cards">Cards</button>
+          </div>
+          <div class="win-control">
+            <span>Within</span>
+            <select id="windowSel" aria-label="Upcoming renewal window">
+              <option value="7" selected>7 days</option>
+              <option value="14">14 days</option>
+              <option value="30">30 days</option>
+              <option value="60">60 days</option>
+              <option value="90">90 days</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div id="soonBody"></div>
+    </div>
+
+    <div class="panel" id="chartPanel">
+      <div class="chart-head">
+        <h2 style="margin-bottom:0;">What's coming due, month by month</h2>
+        <span class="total" id="chartTotal"></span>
+      </div>
+      <div class="bars" id="bars"></div>
+      <p class="chart-note" id="chartNote"></p>
+    </div>
+
+    <div class="panel" id="listPanel">
+      <h2>All subscriptions</h2>
+      <div id="tableWrap"></div>
+      <p class="footer-note">Data is saved locally on this device. Backup and data tools live in ⚙ Settings.</p>
+    </div>
+
+    <div class="panel" id="formPanel">
+      <h2 id="formTitle">Add a subscription</h2>
+      <form id="subForm" novalidate>
+        <div class="row">
+          <div class="field wide">
+            <label for="name">Name</label>
+            <input id="name" type="text" placeholder="e.g. Netflix" maxlength="60">
+          </div>
+          <div class="field">
+            <label for="price">Price</label>
+            <input id="price" type="number" step="0.01" min="0.01" placeholder="9.99" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label for="cycle">Billing cycle</label>
+            <select id="cycle">
+              <option value="monthly" selected>Monthly</option>
+              <option value="yearly">Yearly</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="date">Renewal date</label>
+            <input id="date" type="date">
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <div class="field" style="flex: 1 1 100%;">
+            <label for="url">Link <span style="font-weight:400;">(optional — account, billing or cancel page)</span></label>
+            <input id="url" type="url" inputmode="url" placeholder="https://…" maxlength="500">
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn-ghost" id="cancelEditBtn">Cancel</button>
+          <button type="button" class="btn-primary" id="addBtn">Add subscription</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ VIEW: SETTINGS ============ -->
+  <div class="view" id="viewSettings">
+    <div class="back-row">
+      <button type="button" class="btn-ghost" id="backBtn">← Back to tracker</button>
+    </div>
+
+    <div class="panel">
+      <div class="settings-section">
+        <h3>Preferences</h3>
+        <div class="settings-row">
+          <div class="win-control">
+            <span>Default renewal window:</span>
+            <select id="windowSelSettings">
+              <option value="7">7 days</option>
+              <option value="14">14 days</option>
+              <option value="30">30 days</option>
+              <option value="60">60 days</option>
+              <option value="90">90 days</option>
+            </select>
+          </div>
+          <div class="win-control">
+            <span>Open links in:</span>
+            <select id="linkTargetSel">
+              <option value="new" selected>New tab</option>
+              <option value="same">Same tab</option>
+            </select>
+          </div>
+          <div class="win-control">
+            <span>Coming-soon view:</span>
+            <select id="soonViewSel">
+              <option value="list">List</option>
+              <option value="strip">Days</option>
+              <option value="cards">Cards</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h3>Colors</h3>
+        <div class="swatch-row">
+          <button type="button" class="swatch" data-theme="purple"><span class="dot" style="background:#6d4aff;"></span>Purple</button>
+          <button type="button" class="swatch" data-theme="dark"><span class="dot" style="background:#8f78ff;border:2px solid #2e3350;"></span>Dark</button>
+          <button type="button" class="swatch" data-theme="teal"><span class="dot" style="background:#0d9488;"></span>Teal</button>
+          <button type="button" class="swatch" data-theme="plum"><span class="dot" style="background:#b0567a;"></span>Plum</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h3>Security (passcode lock)</h3>
+        <p class="footer-note" id="secStatus" style="text-align:left; margin:0 0 12px;">No passcode is set.</p>
+        <div class="row" style="display:flex; gap:10px; flex-wrap:wrap;">
+          <div class="field" id="curField" style="flex:1 1 140px; display:none;">
+            <label for="curPass">Current passcode</label>
+            <input id="curPass" type="password" autocomplete="off" maxlength="64">
+          </div>
+          <div class="field" style="flex:1 1 140px;">
+            <label for="newPass" id="newPassLabel">New passcode</label>
+            <input id="newPass" type="password" autocomplete="new-password" maxlength="64">
+          </div>
+          <div class="field" style="flex:1 1 140px;">
+            <label for="newPass2">Repeat new passcode</label>
+            <input id="newPass2" type="password" autocomplete="new-password" maxlength="64">
+          </div>
+        </div>
+        <div class="backup-row">
+          <button type="button" class="btn-primary" id="setPassBtn">Set passcode</button>
+          <button type="button" class="btn-danger-ghost" id="removePassBtn" style="display:none;">Remove passcode</button>
+          <button type="button" class="btn-ghost" id="lockNowBtn" style="display:none;">Lock now</button>
+        </div>
+        <p class="footer-note" id="secWarning" style="text-align:left; margin-top:10px;">
+          A passcode locks the app behind a code every time it opens. With strong protection enabled, your saved
+          subscriptions are encrypted with it too. <b>If you forget the passcode, the data saved in this browser cannot be
+          recovered</b> — write it down somewhere safe first.
+        </p>
+      </div>
+
+      <div class="settings-section">
+        <h3>Data</h3>
+        <div class="backup-row" style="margin-top:0;">
+          <button type="button" class="btn-ghost" id="exportBtn">Export backup</button>
+          <button type="button" class="btn-ghost" id="importBtn">Import backup</button>
+          <button type="button" class="btn-danger-ghost" id="clearBtn">Clear all</button>
+          <input type="file" id="importFile" accept=".json,application/json" hidden>
+        </div>
+        <p class="footer-note" style="text-align:left; margin-top:10px;">
+          Your subscriptions are saved on this device only. Use <b>Export backup</b> to download a copy
+          (before switching devices or browsers, or clearing browser data), and <b>Import backup</b> to restore one.
+          If a passcode is set with strong protection, backups are encrypted and importing one will ask for the passcode.
+        </p>
+        <p class="debug-info" id="debugInfo" style="text-align:left;"></p>
+      </div>
+
+      <p class="footer-note" style="margin-top:14px;">Everything here applies to the whole app and is saved like your data.</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  var STORAGE_KEY = 'subscription-tracker-v1';
+  var SEC_KEY = 'subscription-tracker-sec';
+  var WINDOW_KEY = 'subscription-tracker-window';
+  var TARGET_KEY = 'subscription-tracker-linktarget';
+  var VIEW_KEY = 'subscription-tracker-soonview';
+  var THEME_KEY = 'subscription-tracker-theme';
+
+  /* Safe storage: falls back to in-memory if localStorage is blocked. */
+  var memoryStore = {};
+  var persistent = false;
+  var store;
+  try {
+    localStorage.setItem('__sub_tracker_test__', '1');
+    localStorage.removeItem('__sub_tracker_test__');
+    persistent = true;
+    store = localStorage;
+  } catch (e) {
+    store = {
+      getItem: function (k) { return Object.prototype.hasOwnProperty.call(memoryStore, k) ? memoryStore[k] : null; },
+      setItem: function (k, v) { memoryStore[k] = String(v); },
+      removeItem: function (k) { delete memoryStore[k]; }
+    };
+  }
+
+  /* ---------- State ---------- */
+  var subs = [];
+  var editingIndex = -1;
+
+  /* Passcode security.
+     security == null                -> no passcode; data stored as plain JSON.
+     security.mode === 'subtle'      -> strong: data encrypted with AES-GCM, key derived
+                                        from the passcode via PBKDF2. Without the passcode
+                                        the stored data is unreadable.
+     security.mode === 'hash'        -> basic: used only where the browser offers no secure
+                                        crypto (e.g. some sandboxed previews). Locks the
+                                        screen, but data stays stored unencrypted. */
+  var security = null;
+  var unlocked = false;
+  var sessionKey = null;   // derived CryptoKey (subtle mode)
+  var failCount = 0;
+  var lockoutUntil = 0;
+
+  var subtle = (window.crypto && window.crypto.subtle) ? window.crypto.subtle : null;
+
+  function b64(u8) {
+    var s = '';
+    for (var i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]);
+    return btoa(s);
+  }
+  function ub64(s) {
+    var bin = atob(s), u = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return u;
+  }
+
+  function deriveKeySubtle(pass, salt) {
+    return subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey'])
+      .then(function (km) {
+        return subtle.deriveKey(
+          { name: 'PBKDF2', salt: salt, iterations: 150000, hash: 'SHA-256' },
+          km, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+        );
+      });
+  }
+  function encryptWithKey(key, obj) {
+    var iv = window.crypto.getRandomValues(new Uint8Array(12));
+    return subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, new TextEncoder().encode(JSON.stringify(obj)))
+      .then(function (ct) { return { iv: b64(iv), ct: b64(new Uint8Array(ct)) }; });
+  }
+  function decryptSecRecord(pass, rec) {
+    return deriveKeySubtle(pass, ub64(rec.salt)).then(function (key) {
+      return subtle.decrypt({ name: 'AES-GCM', iv: ub64(rec.iv) }, key, ub64(rec.ct))
+        .then(function (pt) {
+          return { key: key, data: JSON.parse(new TextDecoder().decode(pt)) };
+        });
+    });
+  }
+  /* Weak fallback hash for environments without secure crypto. */
+  function simpleHash(s) {
+    var h1 = 0x811c9dc5, h2 = 0x1000193;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 16777619);
+      h2 = Math.imul((h2 + c + i) >>> 0, 2654435761) >>> 0;
+    }
+    return h1.toString(16) + '-' + h2.toString(16);
+  }
+
+  function loadSecurity() {
+    try {
+      var raw = JSON.parse(store.getItem(SEC_KEY) || 'null');
+      if (raw && (raw.mode === 'subtle' || raw.mode === 'hash')) security = raw;
+    } catch (e) { security = null; }
+  }
+
+  function persist() {
+    if (!security) {
+      try { store.setItem(STORAGE_KEY, JSON.stringify(subs)); } catch (e) {}
+      return;
+    }
+    if (security.mode === 'subtle') {
+      if (!unlocked || !sessionKey) return;
+      var g = ++persist._gen;
+      encryptWithKey(sessionKey, { subscriptions: subs }).then(function (r) {
+        if (g !== persist._gen) return; // a newer save superseded this one
+        security.iv = r.iv; security.ct = r.ct;
+        try {
+          store.setItem(SEC_KEY, JSON.stringify(security));
+          store.removeItem(STORAGE_KEY);
+        } catch (e) {}
+      }).catch(function () { /* keep working in memory */ });
+    } else {
+      try {
+        store.setItem(SEC_KEY, JSON.stringify(security));
+        store.setItem(STORAGE_KEY, JSON.stringify(subs));
+      } catch (e) {}
+    }
+  }
+  persist._gen = 0;
+
+  var windowDays = parseInt(store.getItem(WINDOW_KEY) || '7', 10);
+  if (!isFinite(windowDays) || [7, 14, 30, 60, 90].indexOf(windowDays) === -1) windowDays = 7;
+
+  var linkTarget = store.getItem(TARGET_KEY) === 'same' ? 'same' : 'new';
+
+  var soonView = ['list', 'strip', 'cards'].indexOf(store.getItem(VIEW_KEY)) !== -1
+    ? store.getItem(VIEW_KEY) : 'list';
+
+  var THEMES = ['purple', 'dark', 'teal', 'plum'];
+  var THEME_LABELS = { purple: 'Purple', dark: 'Dark', teal: 'Teal', plum: 'Plum' };
+  var theme = THEMES.indexOf(store.getItem(THEME_KEY)) !== -1 ? store.getItem(THEME_KEY) : 'purple';
+
+  if (!persistent) {
+    document.getElementById('storageWarning').style.display = 'block';
+  }
+
+  var fmt = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' });
+
+  function toast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(function () { t.classList.remove('show'); }, 2500);
+  }
+
+  function startOfDay(d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+  function parseDate(str) { var p = str.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+
+  function nextOccurrence(dateStr, cycle) {
+    var d = parseDate(dateStr);
+    var today = startOfDay(new Date());
+    if (cycle === 'yearly') {
+      while (d < today) d.setFullYear(d.getFullYear() + 1);
+    } else {
+      while (d < today) d.setMonth(d.getMonth() + 1);
+    }
+    return d;
+  }
+  function daysUntil(dateStr, cycle) {
+    return Math.round((nextOccurrence(dateStr, cycle) - startOfDay(new Date())) / 86400000);
+  }
+  function fmtDate(d) {
+    return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  }
+  function yearlyCost(sub) { return sub.cycle === 'yearly' ? sub.price : sub.price * 12; }
+  function fmtPrice(sub) { return fmt.format(sub.price) + (sub.cycle === 'yearly' ? ' / yr' : ' / mo'); }
+
+  function avatarColor(name) {
+    var h = 0;
+    for (var i = 0; i < name.length; i++) {
+      h = ((h << 5) - h + name.charCodeAt(i)) | 0;
+      if (h < 0) h = -h;
+    }
+    var n = (h % 8) + 1;
+    var el = document.createElement('span');
+    el.className = 'avatar';
+    el.style.background = 'var(--avatar' + n + '-bg)';
+    el.style.color = 'var(--avatar' + n + '-fg)';
+    return el;
+  }
+  function initialsOf(name) {
+    var parts = name.trim().split(/\s+/).filter(Boolean);
+    var s = parts.length >= 2 ? parts[0][0] + parts[1][0] : name.replace(/[^A-Za-z0-9]/g, '').slice(0, 2);
+    return (s || '?').toUpperCase();
+  }
+  function makeAvatar(name) {
+    var el = avatarColor(name);
+    el.textContent = initialsOf(name);
+    return el;
+  }
+
+  function monthlyDues() {
+    var today = startOfDay(new Date());
+    var horizon = new Date(today);
+    horizon.setDate(horizon.getDate() + 183);
+    var buckets = [];
+    for (var m = 0; m < 6; m++) {
+      var d = new Date(today.getFullYear(), today.getMonth() + m, 1);
+      buckets.push({ label: d.toLocaleDateString(undefined, { month: 'short' }), amount: 0 });
+    }
+    subs.forEach(function (s) {
+      var cur = nextOccurrence(s.date, s.cycle);
+      var guard = 0;
+      while (cur <= horizon && guard < 60) {
+        var idx = (cur.getFullYear() - today.getFullYear()) * 12 + (cur.getMonth() - today.getMonth());
+        if (idx >= 0 && idx < 6) buckets[idx].amount += s.price;
+        if (s.cycle === 'yearly') cur.setFullYear(cur.getFullYear() + 1);
+        else cur.setMonth(cur.getMonth() + 1);
+        guard++;
+      }
+    });
+    return buckets;
+  }
+
+  function renderChart() {
+    var bars = document.getElementById('bars');
+    var note = document.getElementById('chartNote');
+    var totalEl = document.getElementById('chartTotal');
+    if (!subs.length) {
+      bars.innerHTML = '';
+      note.textContent = 'Add a subscription and a six-month forecast appears here.';
+      totalEl.textContent = '';
+      return;
+    }
+    var buckets = monthlyDues();
+    var max = 0, total = 0;
+    buckets.forEach(function (b) { if (b.amount > max) max = b.amount; total += b.amount; });
+    var colors = ['var(--accent)', 'var(--bar2)', 'var(--bar3)', 'var(--bar4)', 'var(--bar5)', 'var(--bar6)'];
+    bars.innerHTML = '';
+    buckets.forEach(function (b, i) {
+      var col = document.createElement('div');
+      col.className = 'bar-col';
+      var amt = document.createElement('div');
+      amt.className = 'bar-amt';
+      amt.textContent = b.amount ? fmt.format(b.amount) : '–';
+      amt.title = b.label + ': ' + fmt.format(b.amount);
+      var track = document.createElement('div');
+      track.className = 'bar-track';
+      var fill = document.createElement('div');
+      fill.className = 'bar-fill';
+      fill.style.background = colors[i % colors.length];
+      fill.style.height = max ? Math.max(4, Math.round((b.amount / max) * 100)) + '%' : '4px';
+      track.appendChild(fill);
+      var lab = document.createElement('div');
+      lab.className = 'bar-lab' + (i === 0 ? ' cur' : '');
+      lab.textContent = b.label;
+      col.appendChild(amt);
+      col.appendChild(track);
+      col.appendChild(lab);
+      bars.appendChild(col);
+    });
+    totalEl.textContent = '≈ ' + fmt.format(total) + ' over 6 months';
+    note.textContent = 'Each bar is the actual total charged that month — yearly bills appear as one full lump, never spread out.';
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function safeUrl(u) {
+    var t = String(u || '').trim();
+    if (!t) return '';
+    if (/^https?:\/\//i.test(t)) return t;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(t)) return '';
+    return 'https://' + t;
+  }
+  function isValidUrl(u) {
+    if (!u) return true;
+    try {
+      var p = new URL(u);
+      return p.protocol === 'http:' || p.protocol === 'https:';
+    } catch (e) { return false; }
+  }
+  function hostOf(u) {
+    try { return new URL(u).hostname.replace(/^www\./, ''); }
+    catch (e) { return u; }
+  }
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  /* ---------- Theme ---------- */
+  function applyTheme(t) {
+    theme = THEMES.indexOf(t) !== -1 ? t : 'purple';
+    THEMES.forEach(function (name) {
+      document.body.classList.toggle('theme-' + name, name === theme);
+    });
+    try { store.setItem(THEME_KEY, theme); } catch (e) {}
+    document.querySelectorAll('.swatch').forEach(function (s) {
+      s.classList.toggle('active', s.getAttribute('data-theme') === theme);
+    });
+  }
+  applyTheme(theme);
+
+  /* ---------- View switching ---------- */
+  function showView(which) {
+    document.getElementById('viewTracker').classList.toggle('active', which === 'tracker');
+    document.getElementById('viewSettings').classList.toggle('active', which === 'settings');
+    window.scrollTo({ top: 0 });
+  }
+  document.getElementById('openSettingsBtn').addEventListener('click', function () { showView('settings'); });
+  document.getElementById('backBtn').addEventListener('click', function () { showView('tracker'); });
+
+  /* ---------- Edit mode ---------- */
+  var formPanel = document.getElementById('formPanel');
+  var addBtn = document.getElementById('addBtn');
+  var cancelBtn = document.getElementById('cancelEditBtn');
+  var formTitle = document.getElementById('formTitle');
+
+  function setEditMode(on, index) {
+    editingIndex = on ? index : -1;
+    formPanel.classList.toggle('editing', on);
+    document.body.classList.toggle('editing-mode', on);
+    formTitle.textContent = on ? 'Edit subscription' : 'Add a subscription';
+    addBtn.textContent = on ? 'Save changes' : 'Add subscription';
+    if (!on) {
+      document.getElementById('name').value = '';
+      document.getElementById('price').value = '';
+      document.getElementById('cycle').value = 'monthly';
+      document.getElementById('url').value = '';
+      document.getElementById('date').value = todayISO();
+      clearInvalid();
+    }
+    render();
+  }
+
+  function startEdit(index) {
+    var s = subs[index];
+    if (!s) return;
+    document.getElementById('name').value = s.name;
+    document.getElementById('price').value = s.price;
+    document.getElementById('cycle').value = s.cycle;
+    document.getElementById('url').value = s.url || '';
+    document.getElementById('date').value = s.date;
+    showView('tracker');
+    setEditMode(true, index);
+    document.getElementById('name').focus();
+    formPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function clearInvalid() {
+    ['name', 'price', 'date', 'url'].forEach(function (id) {
+      document.getElementById(id).classList.remove('invalid');
+    });
+  }
+
+  function submitForm() {
+    clearInvalid();
+    var nameEl = document.getElementById('name');
+    var priceEl = document.getElementById('price');
+    var dateEl = document.getElementById('date');
+    var cycleEl = document.getElementById('cycle');
+    var urlEl = document.getElementById('url');
+
+    var name = nameEl.value.trim();
+    var price = parseFloat(priceEl.value);
+    var dateVal = dateEl.value;
+    var url = safeUrl(urlEl.value);
+
+    var problems = [];
+    if (!name) { problems.push('name'); nameEl.classList.add('invalid'); }
+    if (!(price > 0)) { problems.push('price'); priceEl.classList.add('invalid'); }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateVal || '')) { problems.push('renewal date'); dateEl.classList.add('invalid'); }
+    if (!isValidUrl(url)) { problems.push('link (must be a real web address)'); urlEl.classList.add('invalid'); }
+
+    if (problems.length) { toast('Please fix: ' + problems.join(', ')); return; }
+
+    try {
+      var entry = { name: name, price: price, cycle: cycleEl.value, date: dateVal, url: url };
+      if (editingIndex >= 0 && subs[editingIndex]) {
+        subs[editingIndex] = entry;
+        persist();
+        toast('Saved changes to "' + name + '"');
+        setEditMode(false);
+      } else {
+        subs.push(entry);
+        persist();
+        render();
+        toast('Added "' + name + '"');
+        nameEl.value = '';
+        priceEl.value = '';
+        urlEl.value = '';
+        dateEl.value = todayISO();
+      }
+      nameEl.focus();
+    } catch (err) {
+      toast('Error: ' + err.message);
+    }
+  }
+
+  /* ---------- Link navigation ---------- */
+  function openLink(ev, url) {
+    ev.preventDefault();
+    if (linkTarget === 'same') { window.location.href = url; return; }
+    var w = null;
+    try { w = window.open(url, '_blank', 'noopener,noreferrer'); } catch (e) {}
+    if (!w) { toast('Popups blocked here — opening in same tab'); window.location.href = url; }
+  }
+  function attachLink(el, url) {
+    var go = function (ev) { openLink(ev, url); };
+    el.addEventListener('click', go);
+    el.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' || ev.key === ' ') go(ev);
+    });
+  }
+
+  /* ---------- Coming-soon views ---------- */
+  function emptySoonMessage() {
+    return '<div class="empty">' + (subs.length === 0
+      ? 'No subscriptions yet. Add your first one below.'
+      : 'Nothing renews in the next ' + windowDays + ' days.') + '</div>';
+  }
+
+  function renderSoonList(soon) {
+    var el = document.getElementById('soonBody');
+    if (soon.length === 0) { el.innerHTML = emptySoonMessage(); return; }
+    el.innerHTML = '';
+    soon.forEach(function (x) {
+      var div = document.createElement('div');
+      div.className = 'soon-item' + (x.days === 0 ? ' today' : '');
+      var left = document.createElement('span');
+      left.className = 'left';
+      left.appendChild(makeAvatar(x.s.name));
+      var txt = document.createElement('span');
+      var who = document.createElement('span');
+      who.className = 'who';
+      who.textContent = x.s.name;
+      txt.appendChild(who);
+      var when = x.days === 0 ? 'renews today' : x.days === 1 ? 'renews tomorrow' : 'in ' + x.days + ' days';
+      txt.appendChild(document.createTextNode(' — ' + when + ' (' + fmtDate(x.next) + ')'));
+      left.appendChild(txt);
+      if (x.s.url) {
+        var a = document.createElement('span');
+        a.className = 'soon-link';
+        a.textContent = 'open ↗';
+        a.title = hostOf(x.s.url);
+        attachLink(a, x.s.url);
+        left.appendChild(a);
+      }
+      var right = document.createElement('span');
+      right.textContent = fmtPrice(x.s);
+      div.appendChild(left);
+      div.appendChild(right);
+      el.appendChild(div);
+    });
+  }
+
+  function renderSoonStrip(soon) {
+    var el = document.getElementById('soonBody');
+    if (soon.length === 0) { el.innerHTML = emptySoonMessage(); return; }
+    var byDay = {};
+    soon.forEach(function (x) { (byDay[x.days] = byDay[x.days] || []).push(x); });
+    var today = startOfDay(new Date());
+    var html = '<div class="strip">';
+    for (var d = 0; d <= windowDays; d++) {
+      var day = new Date(today);
+      day.setDate(day.getDate() + d);
+      var items = byDay[d] || [];
+      var cls = 'strip-day' + (items.length ? ' has-due' : '') + (d === 0 ? ' is-today' : '');
+      html += '<div class="' + cls + '">' +
+        '<div class="dow">' + day.toLocaleDateString(undefined, { weekday: 'short' }) + '</div>' +
+        '<div class="dom">' + day.getDate() + '</div>' +
+        '<div class="month">' + day.toLocaleDateString(undefined, { month: 'short' }) + '</div>';
+      if (items.length) {
+        html += '<div class="duenames">' + items.map(function (x) {
+          return '<span class="duename" title="' + escapeHtml(x.s.name) + ' · ' + fmtPrice(x.s) + '">' +
+            escapeHtml(x.s.name) + '</span>';
+        }).join('') + '</div>';
+      }
+      html += '</div>';
+    }
+    html += '</div><div class="strip-note">Highlighted days have renewals. Hover/tap a name to see its price; use the List or Cards view for links.</div>';
+    el.innerHTML = html;
+  }
+
+  function renderSoonCards(soon) {
+    var el = document.getElementById('soonBody');
+    if (soon.length === 0) { el.innerHTML = emptySoonMessage(); return; }
+    el.innerHTML = '<div class="cardgrid"></div>';
+    var grid = el.firstChild;
+    soon.forEach(function (x) {
+      var card = document.createElement('div');
+      card.className = 'due-card' + (x.days === 0 ? ' today' : '');
+      var when = x.days === 0 ? 'Today' : x.days === 1 ? 'Tomorrow' : 'in ' + x.days + ' days';
+      var frag = document.createElement('div');
+      frag.innerHTML =
+        '<div class="big"></div>' +
+        '<div class="small"></div>' +
+        '<div class="crow"><span class="avslot"></span><span class="cnamewrap"><span class="cname"></span><br><span class="cprice"></span></span></div>';
+      frag.querySelector('.big').textContent = when;
+      frag.querySelector('.small').textContent = fmtDate(x.next);
+      var av = makeAvatar(x.s.name);
+      frag.querySelector('.avslot').replaceWith(av);
+      frag.querySelector('.cname').textContent = x.s.name;
+      frag.querySelector('.cprice').textContent = fmtPrice(x.s);
+      while (frag.firstChild) card.appendChild(frag.firstChild);
+      if (x.s.url) {
+        var a = document.createElement('span');
+        a.className = 'soon-link';
+        a.textContent = 'open ↗';
+        a.title = hostOf(x.s.url);
+        attachLink(a, x.s.url);
+        card.appendChild(a);
+      }
+      grid.appendChild(card);
+    });
+  }
+
+  function setSoonView(v) {
+    soonView = ['list', 'strip', 'cards'].indexOf(v) !== -1 ? v : 'list';
+    try { store.setItem(VIEW_KEY, soonView); } catch (e) {}
+    document.querySelectorAll('.view-tabs button').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-view') === soonView);
+    });
+    document.getElementById('soonViewSel').value = soonView;
+    render();
+  }
+
+  function render() {
+    var yearly = subs.reduce(function (s, x) { return s + yearlyCost(x); }, 0);
+    document.getElementById('yearlyTotal').textContent = subs.length ? fmt.format(yearly) : '—';
+
+    var soon = subs.map(function (s, i) { return { s: s, i: i, days: daysUntil(s.date, s.cycle), next: nextOccurrence(s.date, s.cycle) }; })
+                   .filter(function (x) { return x.days <= windowDays; })
+                   .sort(function (a, b) { return a.days - b.days; });
+
+    var soonCharge = soon.reduce(function (sum, x) { return sum + x.s.price; }, 0);
+    document.getElementById('soonCount').textContent = String(soon.length);
+    document.getElementById('soonCost').textContent = soon.length ? fmt.format(soonCharge) + ' due in this window' : '';
+    document.getElementById('soonStatLabel').textContent = 'Renewing in next ' + windowDays + ' days';
+    document.getElementById('soonHeading').textContent = '⚡ Coming up: next ' + windowDays + ' days';
+    document.getElementById('windowSel').value = String(windowDays);
+    document.getElementById('windowSelSettings').value = String(windowDays);
+    document.getElementById('linkTargetSel').value = linkTarget;
+    document.getElementById('soonViewSel').value = soonView;
+
+    var soonEl = document.getElementById('soonBody');
+    if (subs.length === 0) {
+      soonEl.innerHTML = emptySoonMessage();
+    } else if (soonView === 'strip') {
+      renderSoonStrip(soon);
+    } else if (soonView === 'cards') {
+      renderSoonCards(soon);
+    } else {
+      renderSoonList(soon);
+    }
+
+    renderChart();
+
+    var tableEl = document.getElementById('tableWrap');
+    if (subs.length === 0) {
+      tableEl.innerHTML = '<div class="empty">Your list is empty. Add a subscription below.</div>';
+      return;
+    }
+    var rowsHTML = '';
+    subs.forEach(function (s, i) {
+      var holder = document.createElement('span');
+      holder.style.display = 'contents';
+      holder.appendChild(makeAvatar(s.name));
+      var avHtml = holder.innerHTML.replace('<span class="avatar"', '<span class="avatar" data-static="1"');
+      rowsHTML += '<tr class="' + (i === editingIndex ? 'row-editing' : '') + '">' +
+        '<td class="name"><span class="subname">' + avHtml +
+        '<span>' + escapeHtml(s.name) + '</span>' +
+        (s.url ? ' <span class="ext-link" data-url="' + escapeHtml(s.url) + '" role="link" tabindex="0" title="' + escapeHtml(hostOf(s.url)) + '">↗</span>' : '') +
+        '</span></td>' +
+        '<td class="num">' + fmtPrice(s) + '</td>' +
+        '<td><span class="badge ' + s.cycle + '">' + s.cycle + '</span></td>' +
+        '<td>' + fmtDate(nextOccurrence(s.date, s.cycle)) + '</td>' +
+        '<td class="num">' + fmt.format(yearlyCost(s)) + '/yr</td>' +
+        '<td class="num">' +
+          '<button class="rowbtn edit" data-i="' + i + '" title="Edit">✎</button>' +
+          '<button class="rowbtn del" data-i="' + i + '" title="Remove">&times;</button>' +
+        '</td>' +
+        '</tr>';
+    });
+    tableEl.innerHTML = '<table><thead><tr><th>Name</th><th class="num">Price</th><th>Cycle</th><th>Next renewal</th><th class="num">Yearly</th><th></th></tr></thead><tbody>' + rowsHTML + '</tbody></table>';
+
+    tableEl.querySelectorAll('.rowbtn.edit').forEach(function (btn) {
+      btn.addEventListener('click', function () { startEdit(Number(btn.getAttribute('data-i'))); });
+    });
+    tableEl.querySelectorAll('.rowbtn.del').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var idx = Number(btn.getAttribute('data-i'));
+        subs.splice(idx, 1);
+        persist();
+        if (idx === editingIndex) setEditMode(false);
+        render();
+        toast('Removed');
+      });
+    });
+    tableEl.querySelectorAll('.ext-link').forEach(function (chip) {
+      attachLink(chip, chip.getAttribute('data-url'));
+    });
+  }
+
+  /* ---------- Passcode lock screen ---------- */
+  function setLockedOverlay(show) {
+    document.getElementById('lockOverlay').classList.toggle('show', show);
+    if (show) {
+      var inp = document.getElementById('lockPass');
+      inp.value = '';
+      document.getElementById('lockMsg').textContent = '';
+      setTimeout(function () { inp.focus(); }, 50);
+    }
+  }
+
+  function migrateLegacyEntries(list) {
+    list.forEach(function (s) { if (typeof s.url !== 'string') s.url = ''; });
+    return list;
+  }
+
+  function afterUnlock() {
+    unlocked = true;
+    failCount = 0;
+    setLockedOverlay(false);
+    updateSecUI();
+    render();
+    toast('Unlocked');
+  }
+
+  function attemptUnlock() {
+    var msg = document.getElementById('lockMsg');
+    var now = Date.now();
+    if (now < lockoutUntil) {
+      msg.textContent = 'Too many tries — wait ' + Math.ceil((lockoutUntil - now) / 1000) + 's.';
+      return;
+    }
+    var pass = document.getElementById('lockPass').value;
+    if (!pass) { msg.textContent = 'Enter your passcode.'; return; }
+
+    if (security.mode === 'subtle') {
+      decryptSecRecord(pass, security).then(function (res) {
+        sessionKey = res.key;
+        subs = migrateLegacyEntries(res.data.subscriptions || []);
+        afterUnlock();
+      }).catch(function () {
+        failCount++;
+        if (failCount >= 5) {
+          lockoutUntil = Date.now() + 30000;
+          msg.textContent = 'Too many wrong tries — locked for 30 seconds.';
+        } else {
+          msg.textContent = 'Wrong passcode (' + failCount + ' of 5 before a 30s wait).';
+        }
+      });
+    } else {
+      if (simpleHash(pass) === security.hash) {
+        try { subs = migrateLegacyEntries(JSON.parse(store.getItem(STORAGE_KEY) || '[]')); } catch (e) { subs = []; }
+        if (!Array.isArray(subs)) subs = [];
+        afterUnlock();
+      } else {
+        failCount++;
+        if (failCount >= 5) {
+          lockoutUntil = Date.now() + 30000;
+          msg.textContent = 'Too many wrong tries — locked for 30 seconds.';
+        } else {
+          msg.textContent = 'Wrong passcode (' + failCount + ' of 5 before a 30s wait).';
+        }
+      }
+    }
+  }
+
+  document.getElementById('unlockBtn').addEventListener('click', attemptUnlock);
+  document.getElementById('lockPass').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); attemptUnlock(); }
+  });
+
+  /* ---------- Settings: security controls ---------- */
+  function updateSecUI() {
+    var status = document.getElementById('secStatus');
+    var curField = document.getElementById('curField');
+    var setBtn = document.getElementById('setPassBtn');
+    var rmBtn = document.getElementById('removePassBtn');
+    var lockBtn = document.getElementById('lockNowBtn');
+    var warn = document.getElementById('secWarning');
+
+    document.getElementById('newPass').value = '';
+    document.getElementById('newPass2').value = '';
+    document.getElementById('curPass').value = '';
+
+    var bits = [persistent ? 'storage: persistent' : 'storage: session-only'];
+
+    if (!security) {
+      status.textContent = 'No passcode is set. Anyone who opens this app can see your list.';
+      curField.style.display = 'none';
+      document.getElementById('newPassLabel').textContent = 'New passcode';
+      setBtn.textContent = 'Set passcode';
+      rmBtn.style.display = 'none';
+      lockBtn.style.display = 'none';
+      warn.innerHTML = 'A passcode locks the app behind a code every time it opens. Where the browser supports secure ' +
+        'crypto, your saved subscriptions are <b>encrypted</b> with it too. ' +
+        '<b>If you forget the passcode, the data saved in this browser cannot be recovered</b> — write it down somewhere safe first.';
+      bits.push('security: none');
+    } else if (security.mode === 'subtle') {
+      status.textContent = 'Passcode is ON — the app locks every time it opens, and your saved data is encrypted with the passcode.';
+      curField.style.display = 'block';
+      document.getElementById('newPassLabel').textContent = 'New passcode';
+      setBtn.textContent = 'Change passcode';
+      rmBtn.style.display = 'inline-block';
+      lockBtn.style.display = 'inline-block';
+      bits.push('security: passcode (encrypted)');
+    } else {
+      status.textContent = 'Passcode is ON (basic mode) — the app locks every time it opens, but this environment lacks ' +
+        'secure crypto, so the saved data itself is not encrypted. On your hosted app (https), protection is fully encrypted.';
+      curField.style.display = 'block';
+      document.getElementById('newPassLabel').textContent = 'New passcode';
+      setBtn.textContent = 'Change passcode';
+      rmBtn.style.display = 'inline-block';
+      lockBtn.style.display = 'inline-block';
+      bits.push('security: passcode (basic)');
+    }
+    document.getElementById('debugInfo').textContent = bits.join(' · ');
+  }
+
+  function verifyCurrentPass(pass) {
+    // resolves true/false
+    if (security.mode === 'subtle') {
+      return decryptSecRecord(pass, security).then(function () { return true; }).catch(function () { return false; });
+    }
+    return Promise.resolve(simpleHash(pass) === security.hash);
+  }
+
+  document.getElementById('setPassBtn').addEventListener('click', function () {
+    var newP = document.getElementById('newPass').value;
+    var newP2 = document.getElementById('newPass2').value;
+
+    if (security) {
+      var curP = document.getElementById('curPass').value;
+      if (!curP) { toast('Enter your current passcode first'); return; }
+      verifyCurrentPass(curP).then(function (ok) {
+        if (!ok) { toast('Current passcode is wrong'); return; }
+        if (newP.length < 4) { toast('New passcode must be at least 4 characters'); return; }
+        if (newP !== newP2) { toast('The two new passcodes do not match'); return; }
+        return applyPasscode(newP).then(function () {
+          toast('Passcode changed — it applies from the next time the app opens');
+          updateSecUI();
+        });
+      }).catch(function () { toast('Something went wrong'); });
+      return;
+    }
+
+    // Setting for the first time
+    if (newP.length < 4) { toast('Passcode must be at least 4 characters'); return; }
+    if (newP !== newP2) { toast('The two passcodes do not match'); return; }
+    applyPasscode(newP).then(function () {
+      updateSecUI();
+      if (security && security.mode === 'subtle') {
+        toast('Passcode set — your data is now encrypted with it');
+      } else {
+        toast('Passcode set (basic mode here — see the note in Settings)');
+      }
+    }).catch(function () { toast('Something went wrong'); });
+  });
+
+  function applyPasscode(pass) {
+    if (subtle) {
+      var salt = window.crypto.getRandomValues(new Uint8Array(16));
+      return deriveKeySubtle(pass, salt).then(function (key) {
+        sessionKey = key;
+        return encryptWithKey(key, { subscriptions: subs });
+      }).then(function (r) {
+        security = { mode: 'subtle', salt: b64(salt), iv: r.iv, ct: r.ct };
+        try {
+          store.setItem(SEC_KEY, JSON.stringify(security));
+          store.removeItem(STORAGE_KEY);
+        } catch (e) {}
+      });
+    }
+    // Fallback: gate only, data stays plaintext, clearly labeled basic.
+    security = { mode: 'hash', hash: simpleHash(pass) };
+    try {
+      store.setItem(SEC_KEY, JSON.stringify(security));
+      store.setItem(STORAGE_KEY, JSON.stringify(subs));
+    } catch (e) {}
+    return Promise.resolve();
+  }
+
+  document.getElementById('removePassBtn').addEventListener('click', function () {
+    var curP = document.getElementById('curPass').value;
+    if (!curP) { toast('Enter your current passcode first'); return; }
+    verifyCurrentPass(curP).then(function (ok) {
+      if (!ok) { toast('Current passcode is wrong'); return; }
+      security = null;
+      sessionKey = null;
+      persist();
+      updateSecUI();
+      toast('Passcode removed — data is stored unlocked');
+    });
+  });
+
+  document.getElementById('lockNowBtn').addEventListener('click', function () {
+    unlocked = false;
+    subs = [];
+    editingIndex = -1;
+    sessionKey = null;
+    showView('tracker');
+    render();
+    setLockedOverlay(true);
+  });
+
+  /* ---------- Form events ---------- */
+  addBtn.addEventListener('click', submitForm);
+  cancelBtn.addEventListener('click', function () {
+    setEditMode(false);
+    toast('Edit cancelled');
+  });
+  var form = document.getElementById('subForm');
+  form.addEventListener('submit', function (e) { e.preventDefault(); submitForm(); });
+  form.querySelectorAll('input, select').forEach(function (el) {
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); submitForm(); }
+    });
+    el.addEventListener('input', function () { el.classList.remove('invalid'); });
+  });
+
+  /* ---------- Preference controls ---------- */
+  function setWindow(v) {
+    windowDays = parseInt(v, 10) || 7;
+    try { store.setItem(WINDOW_KEY, String(windowDays)); } catch (e) {}
+    render();
+  }
+  document.getElementById('windowSel').addEventListener('change', function (e) { setWindow(e.target.value); });
+  document.getElementById('windowSelSettings').addEventListener('change', function (e) { setWindow(e.target.value); });
+
+  document.getElementById('linkTargetSel').addEventListener('change', function (e) {
+    linkTarget = e.target.value === 'same' ? 'same' : 'new';
+    try { store.setItem(TARGET_KEY, linkTarget); } catch (e) {}
+    toast(linkTarget === 'same' ? 'Links will open in the same tab' : 'Links will open in a new tab');
+  });
+
+  document.querySelectorAll('.view-tabs button').forEach(function (b) {
+    b.addEventListener('click', function () { setSoonView(b.getAttribute('data-view')); });
+  });
+  document.getElementById('soonViewSel').addEventListener('change', function (e) { setSoonView(e.target.value); });
+
+  document.querySelectorAll('.swatch').forEach(function (s) {
+    s.addEventListener('click', function () {
+      applyTheme(s.getAttribute('data-theme'));
+      toast('Colors: ' + THEME_LABELS[theme]);
+    });
+  });
+
+  document.getElementById('date').value = todayISO();
+
+  /* ---------- Backup / restore ---------- */
+  document.getElementById('exportBtn').addEventListener('click', function () {
+    var payload;
+    if (security && security.mode === 'subtle') {
+      // Encrypted backup: safe to store or send; needs the passcode to import.
+      payload = { app: 'subscription-tracker', version: 3, secure: security };
+      toast('Encrypted backup downloaded — importing asks for your passcode');
+    } else {
+      payload = { app: 'subscription-tracker', version: 2, subscriptions: subs };
+      if (security && security.mode === 'hash') {
+        toast('Backup downloaded (unencrypted — basic mode does not encrypt)');
+      } else {
+        toast('Backup file downloaded');
+      }
+    }
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'subscriptions-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
+
+  document.getElementById('importBtn').addEventListener('click', function () {
+    document.getElementById('importFile').click();
+  });
+
+  document.getElementById('importFile').addEventListener('change', function (e) {
+    var file = e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var data = JSON.parse(reader.result);
+        var applyList = function (list) {
+          var clean = list.filter(function (x) {
+            return x && typeof x.name === 'string' && isFinite(x.price) &&
+                   (x.cycle === 'monthly' || x.cycle === 'yearly') && /^\d{4}-\d{2}-\d{2}$/.test(x.date);
+          }).map(function (x) {
+            return { name: x.name, price: x.price, cycle: x.cycle, date: x.date, url: safeUrl(x.url) };
+          });
+          if (!clean.length) throw new Error('no valid entries');
+          subs = clean;
+          editingIndex = -1;
+          setEditMode(false);
+          persist(); render();
+          toast('Imported ' + clean.length + ' subscription' + (clean.length === 1 ? '' : 's'));
+        };
+
+        if (data && data.secure && data.secure.mode === 'subtle') {
+          var pass = window.prompt('This backup is passcode-protected. Enter its passcode:');
+          if (pass === null) { toast('Import cancelled'); return; }
+          decryptSecRecord(pass, data.secure).then(function (res) {
+            applyList(res.data.subscriptions || []);
+          }).catch(function () {
+            toast('Wrong passcode for that backup');
+          });
+          return;
+        }
+
+        var list = Array.isArray(data) ? data : data.subscriptions;
+        if (!Array.isArray(list)) throw new Error('bad format');
+        applyList(list);
+      } catch (err) {
+        toast('Could not read that backup file');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  document.getElementById('clearBtn').addEventListener('click', function () {
+    if (!subs.length) { toast('Nothing to clear'); return; }
+    var really = true;
+    try { really = window.confirm('Delete all ' + subs.length + ' subscriptions? This cannot be undone.'); }
+    catch (e) { really = true; }
+    if (really) {
+      subs = [];
+      editingIndex = -1;
+      setEditMode(false);
+      persist(); render();
+      toast('All subscriptions removed');
+    }
+  });
+
+  /* ---------- Boot ---------- */
+  loadSecurity();
+  if (security) {
+    // Locked: don't load or show any data until the passcode is entered.
+    subs = [];
+    unlocked = false;
+    updateSecUI();
+    render();       // renders the empty shell behind the overlay
+    setLockedOverlay(true);
+  } else {
+    try {
+      var raw = JSON.parse(store.getItem(STORAGE_KEY) || '[]');
+      if (Array.isArray(raw)) subs = migrateLegacyEntries(raw);
+    } catch (e) { subs = []; }
+    updateSecUI();
+    document.querySelectorAll('.view-tabs button').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-view') === soonView);
+    });
+    render();
+  }
+})();
+</script>
+</body>
+</html>
