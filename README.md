@@ -6,7 +6,7 @@ A single-file subscription tracker web app. The app stores each person's subscri
 
 [Open Subscription Tracker](https://a1techlabs.github.io/subscription-tracker-app/)
 
-GitHub Pages serves the site's homepage from a file named exactly `index.html` in the repository root. The repository uses the lowercase filename `index.html`; it does not contain an uppercase `Index.html` homepage.
+GitHub Pages serves the site's homepage from `index.html` in the repository root.
 
 A separately named copy, `Ada's Subscription Tracker v1.0.html`, is retained as an archived/downloadable version. It does not replace the homepage.
 
