@@ -1,4 +1,5 @@
-# Subscription Tracker
+# Ada's TEST Subscription Tracker
+*All data stored locally*
 
 Use the app: [Open Subscription Tracker](https://a1techlabs.github.io/subscription-tracker-app/)
 
