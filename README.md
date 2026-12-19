@@ -6,14 +6,9 @@ A single-file subscription tracker web app. The app stores each person's subscri
 
 [Open Subscription Tracker](https://a1techlabs.github.io/subscription-tracker-app/)
 
-GitHub Pages serves the site's homepage from a file named exactly `index.html` in the repository root. The current repository has `Index.html` (capital **I**) and `Ada's Subscription Tracker v1.0.html`. Filenames are case-sensitive on GitHub Pages, so to make `Index.html` the homepage, rename it to lowercase `index.html`:
+GitHub Pages serves the site's homepage from a file named exactly `index.html` in the repository root. The repository uses the lowercase filename `index.html`; it does not contain an uppercase `Index.html` homepage.
 
-1. In the repository, open `Index.html` and select the pencil (**Edit this file**) button.
-2. Change the filename at the top to `index.html`, then commit the change to `main`.
-3. Open **Settings → Pages** and confirm the source is **Deploy from a branch**, branch `main`, folder `/ (root)`. If those settings are already selected, there is no need to save them again.
-4. Allow a few minutes for Pages to deploy, then refresh the app link. If an older page still appears, try a hard refresh or a private/incognito window.
-
-Keep any separately named `.html` copy in the root to retain it as a previous/downloadable version; it will not replace the homepage. Do not rename or overwrite a versioned copy unless you intend to change that archived file.
+A separately named copy, `Ada's Subscription Tracker v1.0.html`, is retained as an archived/downloadable version. It does not replace the homepage.
 
 ## Using the tracker
 
